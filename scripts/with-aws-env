@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_ROOT=$(dirname -- "$SCRIPT_DIR")
+AWS_ENV_FILE="$PROJECT_ROOT/.env"
+
+if [ ! -f "$AWS_ENV_FILE" ]; then
+  echo "Missing $AWS_ENV_FILE. Copy .env.example to .env and add the workshop AWS credentials." >&2
+  exit 1
+fi
+
+if [ "$#" -eq 0 ]; then
+  echo "Usage: scripts/with-aws-env <command> [args...]" >&2
+  exit 2
+fi
+
+# Never let an ambient profile, SSO login, or expired shell session win over the
+# project-scoped workshop credentials.
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+unset AWS_PROFILE AWS_DEFAULT_PROFILE AWS_REGION AWS_DEFAULT_REGION
+
+set -a
+# shellcheck disable=SC1090
+. "$AWS_ENV_FILE"
+set +a
+
+for required_name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_DEFAULT_REGION; do
+  eval "required_value=\${$required_name:-}"
+  if [ -z "$required_value" ]; then
+    echo "Missing required variable $required_name in $AWS_ENV_FILE." >&2
+    exit 1
+  fi
+done
+
+# Some AWS SDKs prefer AWS_REGION while others read AWS_DEFAULT_REGION.
+AWS_REGION=$AWS_DEFAULT_REGION
+export AWS_REGION
+
+exec "$@"

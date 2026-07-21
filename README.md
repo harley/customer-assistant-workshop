@@ -28,7 +28,7 @@ my-project/
 
 - **Node.js** 20.x or later
 - **Python 3.10+** and **uv** for Python agents ([install uv](https://docs.astral.sh/uv/getting-started/installation/))
-- **AWS credentials** configured (`aws configure` or environment variables)
+- **AWS credentials** in the repository-root `.env` file
 - **Docker** (only for Container build agents)
 
 ### Local AWS configuration
@@ -45,12 +45,21 @@ Fill in your temporary AWS credentials and 12-digit account ID locally. Never
 commit `.env`, `agentcore/aws-targets.json`, or `agentcore/.cli/`; these files
 can contain credentials, account IDs, role ARNs, and deployed resource IDs.
 
+Run all AWS-aware commands through `scripts/with-aws-env`. It deliberately
+ignores ambient profiles and expired shell/SSO sessions, loads this project's
+`.env`, and passes that environment to the requested command:
+
+```bash
+scripts/with-aws-env aws sts get-caller-identity
+scripts/with-aws-env agentcore validate
+```
+
 ### Development
 
 Run your agent locally:
 
 ```bash
-agentcore dev
+scripts/with-aws-env agentcore dev
 ```
 
 ### Deployment
@@ -58,7 +67,7 @@ agentcore dev
 Deploy to AWS:
 
 ```bash
-agentcore deploy
+scripts/with-aws-env agentcore deploy
 ```
 
 ## Commands

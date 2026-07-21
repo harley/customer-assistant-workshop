@@ -2,6 +2,31 @@
 
 This project contains configuration and infrastructure for an Amazon Bedrock AgentCore application.
 
+## Required AWS Environment For Every Agent Thread
+
+Every agent thread and every local command that talks to AWS **must** use the
+project-scoped credentials from the repository-root `.env` file. Do not rely on
+an ambient AWS profile, an AWS SSO/login session, or credentials inherited by
+the shell.
+
+Run AWS and AgentCore commands from the repository root through the committed
+wrapper:
+
+```bash
+scripts/with-aws-env aws sts get-caller-identity
+scripts/with-aws-env agentcore validate
+scripts/with-aws-env agentcore dev
+scripts/with-aws-env agentcore deploy
+scripts/with-aws-env agentcore invoke ...
+```
+
+The wrapper clears ambient AWS credential/profile variables, loads `.env`,
+requires the complete temporary workshop credential set, and aligns
+`AWS_REGION` with `AWS_DEFAULT_REGION`. Never print, commit, or copy the values
+from `.env`. Use the AgentCore CLI for project lifecycle and deployment instead
+of invoking generated CDK directly unless AgentCore troubleshooting explicitly
+requires it.
+
 The `agentcore/` directory is a declarative model of the project. The `agentcore/cdk/` subdirectory uses the
 `@aws/agentcore-cdk` L3 constructs to deploy the configuration to AWS.
 
@@ -110,8 +135,8 @@ file maps to a JSON config file and includes validation constraints as comments 
 Deployments are orchestrated through the CLI:
 
 ```bash
-agentcore deploy    # Synthesizes CDK and deploys to AWS
-agentcore status    # Shows deployment status
+scripts/with-aws-env agentcore deploy    # Synthesizes CDK and deploys to AWS
+scripts/with-aws-env agentcore status    # Shows deployment status
 ```
 
 Alternatively, deploy directly via CDK:
