@@ -5,6 +5,7 @@
 .envrc
 .direnv/
 cognito_config.json
+app/CustAssistantHarness/harness.json
 
 # Local AWS deployment configuration and state
 agentcore/aws-targets.json

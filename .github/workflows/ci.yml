@@ -44,6 +44,13 @@ jobs:
       - name: Run Lambda unit tests
         run: python -m unittest lambda_functions.data_lookup.test_handler
 
+      - name: Validate workshop JSON templates
+        run: |
+          python -m json.tool agentcore/workshop-gateway.example.json >/dev/null
+          python -m json.tool app/CustAssistantHarness/harness.example.json >/dev/null
+          python -m json.tool tool_specs/data_lookup.json >/dev/null
+          python -m json.tool tool_specs/policy_retrieval.json >/dev/null
+
       - name: Check Python syntax
         run: |
           python - <<'PY'
