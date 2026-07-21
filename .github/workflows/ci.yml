@@ -47,3 +47,6 @@ jobs:
               compile(path.read_text(), str(path), "exec")
               print(f"syntax ok: {path}")
           PY
+
+      - name: Run agent unit tests
+        run: python -m unittest app/CustomerAssistantAgent/test_main.py

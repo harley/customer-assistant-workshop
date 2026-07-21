@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from typing import Any
 from collections import OrderedDict
 from strands import Agent, tool
@@ -147,10 +148,21 @@ def user_lookup(user_id: str) -> str:
 tools.append(user_lookup)
 
 
+_CUSTOMER_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _is_valid_customer_id(customer_id: str) -> bool:
+    return isinstance(customer_id, str) and bool(
+        _CUSTOMER_ID_PATTERN.fullmatch(customer_id)
+    )
+
+
 def _preferences_namespace(customer_id: str) -> str:
     # Must match the namespaceTemplate configured on the CustomerAssistantMemory
     # USER_PREFERENCE strategy in agentcore.json ("/users/{actorId}/preferences"),
     # with {actorId} resolved to the customer ID.
+    if not _is_valid_customer_id(customer_id):
+        raise ValueError("Invalid customer ID format")
     return f"/users/{customer_id}/preferences"
 
 
@@ -168,6 +180,8 @@ def get_communication_preferences(customer_id: str) -> str:
     """
     if _memory_client is None:
         return "Memory is not configured for this deployment (missing memory ID)."
+    if not _is_valid_customer_id(customer_id):
+        return "Invalid customer ID format."
 
     try:
         records = _memory_client.retrieve_memories(
@@ -185,9 +199,15 @@ def get_communication_preferences(customer_id: str) -> str:
 
     lines = []
     for record in records:
-        text = (record.get("content") or {}).get("text", "").strip()
-        if not text:
+        if not isinstance(record, dict):
             continue
+        content = record.get("content")
+        if not isinstance(content, dict):
+            continue
+        text = content.get("text")
+        if not isinstance(text, str) or not text.strip():
+            continue
+        text = text.strip()
         # Extracted preference records are stored as JSON (context/preference/categories);
         # fall back to the raw text if it's not in that shape.
         try:
@@ -218,6 +238,12 @@ def save_communication_preference(customer_id: str, preference: str) -> str:
     """
     if _memory_client is None:
         return "Memory is not configured for this deployment (missing memory ID)."
+    if not _is_valid_customer_id(customer_id):
+        return "Invalid customer ID format."
+
+    if not isinstance(preference, str) or not preference.strip():
+        return "Preference content cannot be empty."
+    preference = preference.strip()
 
     try:
         _memory_client.create_event(
