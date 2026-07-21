@@ -1,0 +1,57 @@
+[
+  {
+    "name": "order_lookup",
+    "description": "Look up orders for a customer. Returns all orders for the customer when product_id is omitted, or the matching order when product_id is provided.",
+    "inputSchema": {
+      "type": "object",
+      "description": "Customer and optional product identifiers used to query the workshop-orders DynamoDB table.",
+      "properties": {
+        "customer_id": {
+          "type": "string",
+          "description": "The customer identifier, for example C-01."
+        },
+        "product_id": {
+          "type": "string",
+          "description": "Optional product identifier, for example P-001, used with customer_id to retrieve one order."
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  },
+  {
+    "name": "user_lookup",
+    "description": "Retrieve a customer record from the workshop-customers DynamoDB table.",
+    "inputSchema": {
+      "type": "object",
+      "description": "Customer identifier used for an exact customer lookup.",
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "description": "The customer identifier, for example C-01."
+        }
+      },
+      "required": [
+        "user_id"
+      ]
+    }
+  },
+  {
+    "name": "product_lookup",
+    "description": "Retrieve a product record from the workshop-products DynamoDB table.",
+    "inputSchema": {
+      "type": "object",
+      "description": "Product identifier used for an exact product lookup.",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "description": "The product identifier, for example P-001."
+        }
+      },
+      "required": [
+        "product_id"
+      ]
+    }
+  }
+]
