@@ -1,0 +1,15 @@
+# Secrets (local environment files are never committed)
+.env.local
+
+# Account-specific deployment targets. Copy aws-targets.example.json locally.
+aws-targets.json
+
+# CDK Build Artifacts
+cdk/cdk.out/
+cdk/node_modules/
+
+# CLI state contains deployed resource IDs and account-specific ARNs.
+.cli/
+
+# Ephemeral Staging
+.cache/*

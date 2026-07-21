@@ -1,0 +1,25 @@
+# Local credentials and shell environment
+.env
+.env.*
+!.env.example
+.envrc
+.direnv/
+
+# Local AWS deployment configuration and state
+agentcore/aws-targets.json
+agentcore/.cli/
+
+# Generated artifacts
+__pycache__/
+*.py[cod]
+*.zip
+.aws-sam/
+
+# Local editor and agent settings
+.kiro/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
