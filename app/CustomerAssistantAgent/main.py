@@ -1,3 +1,6 @@
+import json
+import os
+import re
 from typing import Any
 from collections import OrderedDict
 from strands import Agent, tool
@@ -5,11 +8,20 @@ import asyncio
 from strands.agent.conversation_manager.null_conversation_manager import NullConversationManager
 from strands_tools import current_time
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
+from bedrock_agentcore.memory import MemoryClient
 from model.load import load_model
 from mcp_client.client import get_streamable_http_mcp_client
 
 app = BedrockAgentCoreApp()
 log = app.logger
+
+# The CDK deploys the "CustomerAssistantMemory" resource and injects its ID via this
+# env var (pattern: MEMORY_{NAME}_ID). The runtime's execution role is already granted
+# read/write access to it, but no code path used it until now.
+_MEMORY_ID = os.environ.get("MEMORY_CUSTOMERASSISTANTMEMORY_ID")
+_memory_client = MemoryClient() if _MEMORY_ID else None
+if not _MEMORY_ID:
+    log.warning("MEMORY_CUSTOMERASSISTANTMEMORY_ID is not set; memory-backed tools will be unavailable.")
 
 # Define a Streamable HTTP MCP Client
 mcp_clients = [get_streamable_http_mcp_client()]
@@ -134,6 +146,121 @@ def user_lookup(user_id: str) -> str:
         f"  Email: {customer['email']}"
     )
 tools.append(user_lookup)
+
+
+_CUSTOMER_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
+
+
+def _is_valid_customer_id(customer_id: str) -> bool:
+    return isinstance(customer_id, str) and bool(
+        _CUSTOMER_ID_PATTERN.fullmatch(customer_id)
+    )
+
+
+def _preferences_namespace(customer_id: str) -> str:
+    # Must match the namespaceTemplate configured on the CustomerAssistantMemory
+    # USER_PREFERENCE strategy in agentcore.json ("/users/{actorId}/preferences"),
+    # with {actorId} resolved to the customer ID.
+    if not _is_valid_customer_id(customer_id):
+        raise ValueError("Invalid customer ID format")
+    return f"/users/{customer_id}/preferences"
+
+
+@tool
+def get_communication_preferences(customer_id: str) -> str:
+    """Retrieve a customer's stored communication preferences (contact method, language,
+    notification settings, etc.) from long-term memory.
+
+    Args:
+        customer_id: The customer ID to look up (e.g. "C-01").
+
+    Returns:
+        A formatted string listing remembered preferences, or a message if none are
+        stored yet or memory is unavailable.
+    """
+    if _memory_client is None:
+        return "Memory is not configured for this deployment (missing memory ID)."
+    if not _is_valid_customer_id(customer_id):
+        return "Invalid customer ID format."
+
+    try:
+        records = _memory_client.retrieve_memories(
+            memory_id=_MEMORY_ID,
+            namespace=_preferences_namespace(customer_id),
+            query="communication preferences contact method language notifications",
+            top_k=5,
+        )
+    except Exception as e:
+        log.error("Failed to retrieve preferences for %s: %s", customer_id, e)
+        return f"Unable to retrieve communication preferences for '{customer_id}' right now."
+
+    if not records:
+        return f"No communication preferences are on file yet for customer '{customer_id}'."
+
+    lines = []
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        content = record.get("content")
+        if not isinstance(content, dict):
+            continue
+        text = content.get("text")
+        if not isinstance(text, str) or not text.strip():
+            continue
+        text = text.strip()
+        # Extracted preference records are stored as JSON (context/preference/categories);
+        # fall back to the raw text if it's not in that shape.
+        try:
+            parsed = json.loads(text)
+            summary = parsed.get("preference") or parsed.get("context") or text
+        except (json.JSONDecodeError, AttributeError):
+            summary = text
+        lines.append(f"  - {summary}")
+
+    if not lines:
+        return f"No communication preferences are on file yet for customer '{customer_id}'."
+
+    return f"Communication preferences for {customer_id}:\n" + "\n".join(lines)
+tools.append(get_communication_preferences)
+
+
+@tool
+def save_communication_preference(customer_id: str, preference: str) -> str:
+    """Record a customer's communication preference into long-term memory for future recall.
+
+    Args:
+        customer_id: The customer ID the preference belongs to (e.g. "C-01").
+        preference: A short natural-language description of the preference
+            (e.g. "Prefers email over phone calls" or "Wants notifications in Hindi").
+
+    Returns:
+        A confirmation message, or an error message if memory is unavailable.
+    """
+    if _memory_client is None:
+        return "Memory is not configured for this deployment (missing memory ID)."
+    if not _is_valid_customer_id(customer_id):
+        return "Invalid customer ID format."
+
+    if not isinstance(preference, str) or not preference.strip():
+        return "Preference content cannot be empty."
+    preference = preference.strip()
+
+    try:
+        _memory_client.create_event(
+            memory_id=_MEMORY_ID,
+            actor_id=customer_id,
+            session_id=f"preferences-{customer_id}",
+            messages=[(preference, "USER")],
+        )
+    except Exception as e:
+        log.error("Failed to save preference for %s: %s", customer_id, e)
+        return f"Unable to save communication preference for '{customer_id}' right now."
+
+    return (
+        f"Saved communication preference for {customer_id}. "
+        "Note: long-term extraction can take a short while before it's retrievable."
+    )
+tools.append(save_communication_preference)
 
 
 @tool
