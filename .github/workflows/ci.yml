@@ -36,6 +36,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Lambda test dependencies
+        run: python -m pip install -r lambda_functions/data_lookup/requirements.txt
+
+      - name: Run Lambda unit tests
+        run: python -m unittest lambda_functions.data_lookup.test_handler
+
       - name: Check Python syntax
         run: |
           python - <<'PY'

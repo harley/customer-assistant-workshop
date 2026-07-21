@@ -2,6 +2,7 @@
 
 import logging
 import os
+from decimal import Decimal
 from functools import lru_cache
 from typing import Any
 
@@ -52,6 +53,17 @@ def _required_string(event: dict[str, Any], *names: str) -> str:
             return value.strip()
     accepted = " or ".join(names)
     raise ValueError(f"A non-empty {accepted} is required")
+
+
+def _convert_decimals(value: Any) -> Any:
+    """Convert DynamoDB Decimal values into JSON-serializable numbers."""
+    if isinstance(value, Decimal):
+        return int(value) if value % 1 == 0 else float(value)
+    if isinstance(value, list):
+        return [_convert_decimals(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _convert_decimals(item) for key, item in value.items()}
+    return value
 
 
 def _order_lookup(event: dict[str, Any]) -> dict[str, Any]:
@@ -128,7 +140,7 @@ def lambda_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
                 f"Unsupported tool '{tool_name}'. Supported tools: {supported}"
             )
 
-        return handler(event)
+        return _convert_decimals(handler(event))
     except ValueError as exc:
         return {"error": {"type": "ValidationError", "message": str(exc)}}
     except (BotoCoreError, ClientError) as exc:
