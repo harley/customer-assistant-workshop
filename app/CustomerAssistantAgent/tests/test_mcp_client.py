@@ -37,7 +37,18 @@ with patch.dict(
 
 
 class GatewayMcpClientTests(unittest.TestCase):
-    def test_gateway_url_comes_from_agentcore_environment(self):
+    def test_gateway_url_adds_mcp_path_to_agentcore_base_url(self):
+        with patch.dict(
+            os.environ,
+            {client.GATEWAY_URL_ENV: "https://example.gateway.invalid"},
+            clear=True,
+        ):
+            self.assertEqual(
+                client.get_gateway_url(),
+                "https://example.gateway.invalid/mcp",
+            )
+
+    def test_gateway_url_does_not_duplicate_existing_mcp_path(self):
         gateway_url = "https://example.gateway.invalid/mcp"
         with patch.dict(
             os.environ,

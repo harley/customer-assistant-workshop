@@ -21,7 +21,8 @@ def get_gateway_url() -> str:
     gateway_url = os.environ.get(GATEWAY_URL_ENV, "").strip()
     if not gateway_url:
         raise RuntimeError(f"Missing required environment variable: {GATEWAY_URL_ENV}")
-    return gateway_url
+    gateway_url = gateway_url.rstrip("/")
+    return gateway_url if gateway_url.endswith("/mcp") else f"{gateway_url}/mcp"
 
 
 @requires_access_token(
