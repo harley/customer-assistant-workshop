@@ -41,8 +41,12 @@ jobs:
           python - <<'PY'
           from pathlib import Path
 
+          excluded_directories = {"node_modules", ".venv", "venv", "cdk.out"}
           for path in Path(".").rglob("*.py"):
-              if any(part.startswith(".") for part in path.parts):
+              if any(
+                  part.startswith(".") or part in excluded_directories
+                  for part in path.parts
+              ):
                   continue
               compile(path.read_text(), str(path), "exec")
               print(f"syntax ok: {path}")
