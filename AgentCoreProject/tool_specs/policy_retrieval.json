@@ -1,0 +1,27 @@
+[
+  {
+    "name": "policy_retrieval",
+    "description": "Retrieve relevant return-policy passages from the Amazon Bedrock Knowledge Base.",
+    "inputSchema": {
+      "type": "object",
+      "description": "A natural-language policy question with optional retrieval controls.",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "The return-policy question to search for, for example: What is the return policy for electronics in the US?"
+        },
+        "country_code": {
+          "type": "string",
+          "description": "Optional country code, such as US, used to filter Knowledge Base results by country metadata."
+        },
+        "number_of_results": {
+          "type": "integer",
+          "description": "Optional number of policy passages to return, from 1 through 20. Defaults to 5."
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  }
+]
