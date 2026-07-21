@@ -18,6 +18,15 @@ file defines a Starlette ASGI app with the chosen Agent framework SDK running wi
 | Variable | Required | Description |
 | --- | --- | --- |
 | `LOCAL_DEV` | No | Set to `1` to use `.env.local` instead of AgentCore Identity |
+| `AGENTCORE_GATEWAY_WORKSHOP_GATEWAY_URL` | Yes | Workshop Gateway MCP endpoint. The deployment injects this automatically. |
+
+The deployed runtime uses the `workshop-gateway-oauth` AgentCore Identity
+credential provider to obtain short-lived client-credentials tokens. The client
+secret stays in AgentCore's token vault and is not packaged with the agent code.
+
+The public project intentionally omits live Cognito, Gateway, account, and
+credential-provider identifiers. Configure those resources in your local
+deployment before running the authenticated Gateway client.
 
 # Developing locally
 
