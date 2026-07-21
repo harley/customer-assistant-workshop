@@ -65,3 +65,4 @@ jobs:
           python -m unittest app/CustomerAssistantAgent/test_main.py
           PYTHONPATH=app/CustomerAssistantAgent python -m unittest \
             app/CustomerAssistantAgent/tests/test_mcp_client.py
+          python streamlit-ui/test_streamlit_app.py
