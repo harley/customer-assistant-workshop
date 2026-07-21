@@ -1,0 +1,49 @@
+{
+  "credentials": [
+    {
+      "authorizerType": "OAuthCredentialProvider",
+      "name": "workshop-gateway-oauth",
+      "discoveryUrl": "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_EXAMPLE/.well-known/openid-configuration",
+      "scopes": [
+        "workshop-gateway/invoke"
+      ],
+      "vendor": "CustomOauth2"
+    }
+  ],
+  "agentCoreGateways": [
+    {
+      "name": "workshop-gateway",
+      "protocolType": "None",
+      "description": "Gateway for workshop data and policy tools",
+      "targets": [
+        {
+          "name": "data-lookup",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-west-2:000000000000:function:replace-data-lookup",
+            "toolSchemaFile": "./tool_specs/data_lookup.json"
+          }
+        },
+        {
+          "name": "policy-retrieval",
+          "targetType": "lambdaFunctionArn",
+          "lambdaFunctionArn": {
+            "lambdaArn": "arn:aws:lambda:us-west-2:000000000000:function:replace-policy-retrieval",
+            "toolSchemaFile": "./tool_specs/policy_retrieval.json"
+          }
+        }
+      ],
+      "authorizerType": "CUSTOM_JWT",
+      "authorizerConfiguration": {
+        "customJwtAuthorizer": {
+          "discoveryUrl": "https://cognito-idp.us-west-2.amazonaws.com/us-west-2_EXAMPLE/.well-known/openid-configuration",
+          "allowedClients": [
+            "replace-client-id"
+          ]
+        }
+      },
+      "enableSemanticSearch": true,
+      "exceptionLevel": "NONE"
+    }
+  ]
+}

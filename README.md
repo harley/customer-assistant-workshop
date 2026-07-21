@@ -45,6 +45,20 @@ Fill in your temporary AWS credentials and 12-digit account ID locally. Never
 commit `.env`, `agentcore/aws-targets.json`, or `agentcore/.cli/`; these files
 can contain credentials, account IDs, role ARNs, and deployed resource IDs.
 
+### Public-safe workshop resource templates
+
+The repository keeps deployable source in `agentcore/agentcore.json` and stores
+account-specific workshop examples separately:
+
+- `agentcore/workshop-gateway.example.json` shows the OAuth Gateway and Lambda
+  target shape with fake identifiers.
+- `app/CustAssistantHarness/harness.example.json` shows the managed harness with
+  fake Gateway and token-vault ARNs.
+- `tool_specs/` contains the Gateway tool schemas shared by those templates.
+
+Copy and populate these examples locally; never commit the resulting live
+resource IDs.
+
 Run all AWS-aware commands through `scripts/with-aws-env`. It deliberately
 ignores ambient profiles and expired shell/SSO sessions, loads this project's
 `.env`, and passes that environment to the requested command:
